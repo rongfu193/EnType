@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>榮富國小英文打字練習</title>
+    <style>
+        
+        body { font-family: sans-serif; background: #eef; text-align: center; transition: background 0.3s, color 0.3s; }
+        
+        
+        .box { position: relative; background: white; padding: 20px; border-radius: 15px; margin: 10px auto; width: 88%; transition: background 0.3s; }
+        
+        .alert-text { color: #d9534f; font-weight: bold; font-size: 24px; margin-bottom: 15px; }
+        .setup-input, .setup-select { font-size: 24px; padding: 8px; margin: 10px; border-radius: 8px; border: 1px solid #ccc; transition: background 0.3s, color 0.3s; }
+        .setup-select { min-width: 220px; }
+        .setup-btn { font-size: 24px; padding: 10px 30px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 8px; }
+        .setup-btn:disabled { background: #cccccc !important; cursor: not-allowed; }
+        
+        
+        .clear-btn { background: #dc3545; color: white; border: none; border-radius: 5px; font-size: 14px; padding: 6px 12px; cursor: pointer; transition: background 0.3s; }
+        .clear-btn:hover { background: #c82333; }
+        
+        #timer { font-size: 28px; color: #dc3545; font-weight: bold; margin-bottom: 20px; }
+
+        .line-group { margin-bottom: 25px; text-align: left; display: inline-block; width: 95%; }
+
+        .text-line {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 32px; font-weight: bold; color: #555;
+            letter-spacing: 2px; padding-left: 10px; white-space: pre; margin-bottom: 5px;
+            user-select: none;
+            transition: color 0.3s;
+        }
+        .input-line {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 32px; font-weight: bold; letter-spacing: 2px;
+            width: 100%; padding: 8px; border: 2px solid #ccc; box-sizing: border-box;
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+        .input-line:focus { background: #f8fbff; border-color: #007bff; outline: none; }
+
+        .history-table { width: 95%; margin: 20px auto; border-collapse: collapse; font-size: 16px; }
+        .history-table th, .history-table td { border: 1px solid #ccc; padding: 12px; }
+        .history-table th { background: #007bff; color: white; }
+        .correct { color: #28a745; }
+        .wrong { color: #dc3545; background-color: #ffdce0; text-decoration: underline; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 30px; border-radius: 12px; width: 380px; text-align: center; position: relative; transition: background 0.3s, color 0.3s; }
+        .close-btn { position: absolute; top: 5px; right: 15px; font-size: 32px; cursor: pointer; color: #aaa; user-select: none; }
+        .close-btn:hover { color: #d9534f; }
+
+        .theme-toggle-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 8px 15px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #333;
+            color: #fff;
+            border: none;
+            transition: background 0.3s, color 0.3s;
+        }
+        .theme-toggle-btn:hover { background: #555; }
+
+        
+        .history-header { display: flex; justify-content: center; align-items: center; gap: 15px; border-top: 1px solid #eee; padding-top: 20px; margin-bottom: 10px; }
+        .history-header h3 { margin: 0; }
+
+        /* 深色模式樣式 (Dark Mode) */
+        body.dark-mode { background: #1a1a1a; color: #e0e0e0; }
+        body.dark-mode .box { background: #2d2d2d; border: 1px solid #444; }
+        body.dark-mode .text-line { color: #bbb; }
+        body.dark-mode .input-line { background: #222; color: #e0e0e0; border-color: #555; }
+        body.dark-mode .input-line:focus { background: #333; border-color: #4dabf7; }
+        body.dark-mode .setup-input, body.dark-mode .setup-select { background: #222; color: #e0e0e0; border-color: #555; }
+        body.dark-mode .history-table th, body.dark-mode .history-table td { border-color: #555; }
+        body.dark-mode .history-table th { background: #0056b3; }
+        body.dark-mode .wrong { background-color: #5a1a1e; color: #ff8080; }
+        body.dark-mode .correct { color: #40c057; }
+        body.dark-mode .modal-content { background: #2d2d2d; color: #e0e0e0; border: 1px solid #555; }
+        body.dark-mode .close-btn { color: #888; }
+        body.dark-mode .close-btn:hover { color: #ff6b6b; }
+        body.dark-mode h1, body.dark-mode h2, body.dark-mode h3 { color: #fff; }
+        body.dark-mode .history-header { border-top-color: #555 !important; }
+        
+        /* 深色模式下的切換按鈕樣式變更為淺色按鈕 */
+        body.dark-mode .theme-toggle-btn { background: #f0f0f0; color: #333; }
+        body.dark-mode .theme-toggle-btn:hover { background: #ccc; }
+    </style>
+</head>
+<body>
+
+    <div class="box" id="setup">
+        <button id="theme-toggle" class="theme-toggle-btn" onclick="toggleTheme()">🌙 深色模式</button>
+        
+        <h1>⌨️ 榮富國小英文打字練習</h1>
+        <div>
+            姓名：<input type="text" id="name" class="setup-input" placeholder="請輸入姓名" autocomplete="off" oninput="loadHistory()">
+        </div>
+        <div>
+            故事：
+            <select id="story-select" class="setup-select">
+                <option value="story1">故事 1：The Secret of the Ancient Oak</option>
+                <option value="story2">故事 2：The Clockmaker's Greatest Masterpiece</option>
+                <option value="story3">故事 3：The Lost Island of Whispering Winds</option>
+                <option value="story4">故事 4：The Little Dragon Who Lost His Fire</option>
+                <option value="story5">故事 5：The Mystery of the Missing Moonlight</option>
+            </select>
+        </div>
+        <div>
+            時間：
+            <select id="duration-select" class="setup-select">
+                <option value="3">3 分鐘</option>
+                <option value="5">5 分鐘</option>
+                <option value="10">10 分鐘</option>
+            </select>
+        </div>
+        <button class="setup-btn" style="margin-bottom: 30px;" onclick="start()">開始練習</button>
+        <div id="history-area" style="display:none">
+            <div class="history-header">
+                <h3>📜 我的練習紀錄：</h3>
+                <button class="clear-btn" onclick="clearMyHistory()">清除紀錄</button>
+            </div>
+            <table class="history-table" id="history-table"></table>
+        </div>
+    </div>
+
+    <div class="box" id="game" style="display:none">
+        <div id="exam-info" style="font-size: 22px; margin-bottom: 10px;"></div>
+        <div id="timer">準備就緒...</div>
+        <div id="container"></div>
+        <button id="submit-btn" class="setup-btn" style="background:#28a745; margin-top:20px;" onclick="endExam()" disabled>未達題目字數...</button>
+    </div>
+
+    <div id="result-modal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 style="color: #28a745; margin-top: 0;">🎉 練習結束！</h2>
+            <div id="modal-text" style="font-size: 22px; text-align: left; margin: 20px 0 20px 40px; line-height: 2;"></div>
+            <p style="color: #888; margin-bottom: 0;">請點擊右上角 X 關閉視窗</p>
+        </div>
+    </div>
+
+<script>
+    document.addEventListener('contextmenu', event => event.preventDefault());
+    document.addEventListener('keydown', event => {
+        if (event.key === 'F12') event.preventDefault();
+        if (event.ctrlKey && (event.key === 'u' || event.key === 'U' || (event.shiftKey && (event.key === 'i' || event.key === 'I')))) {
+            event.preventDefault();
+        }
+    });
+
+    const stories = {
+        story1: "Deep within the Whispering Woods stood an ancient oak tree; for hundreds of years, it kept the secrets of the forest. Animals from all around came to listen to its rustling leaves. \"What is it saying?\" asked a curious young rabbit. One sunny morning, a brave little squirrel named Sammy declared: \"I will find the hidden chamber!\" He had heard old legends of a glowing golden acorn that could grant any wish. Sammy climbed higher than he ever dared before, leaping across shaky branches. Near the top, he found a small, round hollow. Peeking inside, his eyes widened: there it was, shining gently! But instead of taking it, Sammy realized the acorn's magic belonged to everyone. \"Could I really steal the forest's heart?\" he wondered. He promised to guard the secret forever; thus, he happily became the protector of the ancient oak.",
+        story2: "In a quiet town, an old clockmaker named Thomas worked day and night; his dusty shop was filled with thousands of ticking sounds. Thomas desperately wanted to build his greatest masterpiece: a clock that could capture the beauty of time itself! He used the finest brass gears, shiny silver springs, and a face made of pure white marble. \"Is it finished yet?\" the curious townspeople asked. For three long years, he shaped every tiny piece with perfect care. On a cold winter midnight, he whispered: \"It's finally complete.\" As the pendulum began to swing, something magical happened. The clock didn't just tell the hour; it played a beautiful melody that made everyone feel deeply peaceful. People traveled from far away just to listen to the clockmaker's wonder. Thomas smiled proudly: he had turned his lifetime of love into an eternal melody.",
+        story3: "Far out in the blue ocean lay the Island of Whispering Winds. It was a place entirely unknown to modern maps; it remained hidden by a thick ring of silver fog. Sailors often told stories of a mysterious beach: \"The sands change color with the tide!\" A young explorer named Leo set sail, guided only by his grandfather's diary. After days of rough waves, the fog suddenly opened. \"Could this be the legendary paradise?\" Leo asked aloud. When he stepped onto the shore, the warm wind seemed to whisper his name, welcoming him. He explored deep caves filled with glowing crystals; they illuminated ancient drawings on the stone walls. Leo spent three amazing days learning the island's wonders. He realized a profound truth: some magical places are meant to remain a beautiful secret. He left without taking anything, carrying only unforgettable memories.",
+        story4: "Barnaby was a tiny green dragon who lived on a misty mountain; unlike his big brothers, he couldn't breathe fire at all. When he tried, only small bubbles or gray smoke came out. \"Why am I so different?\" Barnaby cried sadly. The other dragons laughed at him loudly: \"You're not a real dragon!\" One chilly evening, a terrible winter storm hit the mountain, blowing out the village's main fire. Everyone was freezing cold! Barnaby knew he had to help his family. He remembered an old book about a warm, glowing flower. He flew down through the freezing wind and successfully found the magical plant. \"I finally found it!\" he cheered. He brought it back safely, sharing its cozy warmth. His brothers realized that a caring heart was much more valuable than breathing fire; they never laughed at the brave little dragon again.",
+        story5: "One summer evening, the moon rose over the valley, but it didn't shed any light. The entire world was plunged into a strange, deep darkness; it felt like a heavy blanket! A clever young girl named Lily noticed the stars looking worried. \"What happened to the bright moon?\" she asked. With her trusted lantern, Lily walked into the dark forest to investigate. Soon, she found a giant, ancient owl holding a glowing silver jar: it was catching the moonlight. \"The light is leaking; I must save it!\" the worried owl hooted. Lily immediately offered her help. Together, they flew high into the sky and poured the silver light back onto the moon's surface. Instantly, a brilliant white glow washed over the hills. The owl thanked Lily warmly, promising: \"I will always watch over your sleep.\" The night was beautiful and peaceful once again."
+    };
+
+    var lines = [];
+    var totalExamChars = 0;
+    var totalDuration = 180;
+    var timeLeft = totalDuration;
+    var timerInterval = null;
+    var isFinished = false, hasStartedTyping = false;
+
+    // 主題切換函數
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+        const btn = document.getElementById('theme-toggle');
+        if (document.body.classList.contains('dark-mode')) {
+            btn.innerText = '☀️ 淺色模式';
+            localStorage.setItem('typing_theme', 'dark');
+        } else {
+            btn.innerText = '🌙 深色模式';
+            localStorage.setItem('typing_theme', 'light');
+        }
+    }
+
+    window.onload = function() {
+        // 載入時檢查是否有儲存的主題偏好
+        if (localStorage.getItem('typing_theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('theme-toggle').innerText = '☀️ 淺色模式';
+        }
+
+        var lastUsedName = localStorage.getItem('typing_practice_last_name');
+        if(lastUsedName) {
+            document.getElementById('name').value = lastUsedName;
+            loadHistory();
+        }
+    };
+
+    function getHistoryKey(name) {
+        return 'typing_practice_history_' + name;
+    }
+
+    function escapeHTML(text) {
+        return String(text).replace(/[&<>"']/g, function(ch) {
+            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch];
+        });
+    }
+
+    function formatTextWithWordWrap(text, maxLen =60) {
+        const words = text.split(' ');
+        let formattedText = '';
+        let currentLine = '';
+        words.forEach(word => {
+            if ((currentLine + (currentLine ? ' ' : '') + word).length <= maxLen) { currentLine += (currentLine ? ' ' : '') + word; }
+            else { formattedText += currentLine + '\n'; currentLine = word; }
+        });
+        if (currentLine) formattedText += currentLine;
+        return formattedText;
+    }
+
+    function loadHistory() {
+        var name = document.getElementById('name').value.trim();
+        var historyArea = document.getElementById('history-area');
+        if(!name) { historyArea.style.display = 'none'; return; }
+
+        var history = JSON.parse(localStorage.getItem(getHistoryKey(name)) || '[]');
+        if(history.length > 0) {
+            historyArea.style.display = 'block';
+            var displayHistory = [...history].reverse();
+            var html = '<tr><th>次數</th><th>故事</th><th>時間</th><th>正確字數</th><th>正確率</th><th>速度 (CPM)</th><th>練習時間</th></tr>';
+            displayHistory.forEach(function(r, i) {
+                var roundIndex = history.length - i;
+                html += '<tr><td>第'+roundIndex+'次</td><td>'+escapeHTML(r.story || '--')+'</td><td>'+escapeHTML(r.duration || '--')+'</td><td>'+(r.correct || 0)+' 字</td><td>'+r.acc+'%</td><td>'+r.cpm+'</td><td style="color:#888; font-size:14px;">'+escapeHTML(r.time || '--')+'</td></tr>';
+            });
+            document.getElementById('history-table').innerHTML = html;
+        } else { historyArea.style.display = 'none'; }
+    }
+
+    function clearMyHistory() {
+        var name = document.getElementById('name').value.trim();
+        if(!name) { alert("請先輸入姓名！"); return; }
+        if(confirm("確定要清除「" + name + "」的練習紀錄嗎？")) {
+            localStorage.removeItem(getHistoryKey(name));
+            loadHistory();
+            alert("已清除你的練習紀錄！");
+        }
+    }
+
+    function start() {
+        var name = document.getElementById('name').value.trim();
+        if(!name) { alert("請輸入姓名！"); return; }
+
+        var storySelect = document.getElementById('story-select');
+        var durationSelect = document.getElementById('duration-select');
+        var storyText = formatTextWithWordWrap(stories[storySelect.value], 60);
+
+        lines = storyText.replace(/\r/g, '').split('\n').filter(line => line.trim().length > 0);
+        totalExamChars = lines.reduce((acc, line) => acc + line.length, 0);
+        totalDuration = parseInt(durationSelect.value, 10) * 60;
+        timeLeft = totalDuration;
+        isFinished = false;
+        hasStartedTyping = false;
+        clearInterval(timerInterval);
+
+        localStorage.setItem('typing_practice_last_name', name);
+
+        var history = JSON.parse(localStorage.getItem(getHistoryKey(name)) || '[]');
+        var currentRound = history.length + 1;
+
+        // 切換畫面
+        document.getElementById('setup').style.display = 'none';
+        document.getElementById('game').style.display = 'block';
+        
+        
+        document.getElementById('exam-info').innerHTML = "練習者：<b>" + escapeHTML(name) + "</b> | 本次：第 " + currentRound + " 次 | " + escapeHTML(storySelect.options[storySelect.selectedIndex].text) + " | " + durationSelect.value + " 分鐘";
+
+        var container = document.getElementById('container');
+        container.innerHTML = '';
+        lines.forEach((line) => {
+            var g = document.createElement('div');
+            g.className = 'line-group';
+            g.innerHTML = '<div class="text-line" data-orig="' + escapeHTML(line) + '">' + escapeHTML(line) + '</div>' +
+                          '<input type="text" class="input-line" autocomplete="off" spellcheck="false" onpaste="return false;" ondrop="return false;">';
+            container.appendChild(g);
+        });
+
+        var btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.style.background = '#cccccc';
+        btn.innerText = "未達題目字數...";
+
+        document.getElementById('timer').innerText = '剩餘：' + Math.floor(timeLeft/60) + ':' + (timeLeft%60).toString().padStart(2,'0') + ' (開始打字計時)';
+
+        document.querySelectorAll('.input-line').forEach((inpt, idx, list) => {
+            inpt.addEventListener('keydown', e => {
+                if(e.key === 'Enter') { e.preventDefault(); if(list[idx+1]) list[idx+1].focus(); }
+            });
+
+            inpt.addEventListener('input', e => {
+                if(isFinished) return;
+
+                if (!hasStartedTyping) {
+                    hasStartedTyping = true;
+                    timerInterval = setInterval(() => {
+                        timeLeft--;
+                        document.getElementById('timer').innerText = '剩餘：' + Math.floor(timeLeft/60) + ':' + (timeLeft%60).toString().padStart(2,'0');
+                        if(timeLeft <= 0) endExam();
+                    }, 1000);
+                }
+
+                var typed = e.target.value;
+                var textDiv = e.target.previousElementSibling;
+                var orig = textDiv.getAttribute('data-orig');
+                var html = '';
+                for(var i=0; i<orig.length; i++) {
+                    if(i >= typed.length) html += '<span>'+escapeHTML(orig[i])+'</span>';
+                    else if(typed[i] === orig[i]) html += '<span class="correct">'+escapeHTML(orig[i])+'</span>';
+                    else html += '<span class="wrong">'+escapeHTML(orig[i])+'</span>';
+                }
+                textDiv.innerHTML = html;
+
+                var totalTyped = Array.from(document.querySelectorAll('.input-line')).reduce((a, b) => a + b.value.length, 0);
+                if (totalTyped >= totalExamChars) {
+                    btn.disabled = false;
+                    btn.style.background = '#28a745';
+                    btn.innerText = "完成練習";
+                } else {
+                    btn.disabled = true;
+                    btn.style.background = '#cccccc';
+                    btn.innerText = "字數不足 (" + totalTyped + " / " + totalExamChars + ")";
+                }
+            });
+        });
+        document.querySelector('.input-line').focus();
+    }
+
+    function endExam() {
+        if(isFinished) return;
+        isFinished = true;
+        clearInterval(timerInterval);
+
+        var total = 0, correct = 0;
+        document.querySelectorAll('.input-line').forEach(inpt => {
+            inpt.disabled = true;
+            var typed = inpt.value, orig = inpt.previousElementSibling.getAttribute('data-orig');
+            for(var i=0; i<typed.length; i++) {
+                total++;
+                if(i < orig.length && typed[i] === orig[i]) correct++;
+            }
+        });
+
+        var timeSpent = (totalDuration - timeLeft) / 60 || 0.1;
+        var cpm = Math.round(total / timeSpent), acc = total > 0 ? ((correct/total)*100).toFixed(1) : 0;
+        var nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+
+        var name = document.getElementById('name').value.trim();
+        var storySelect = document.getElementById('story-select');
+        var durationSelect = document.getElementById('duration-select');
+        var history = JSON.parse(localStorage.getItem(getHistoryKey(name)) || '[]');
+        history.push({
+            cpm: cpm,
+            acc: acc,
+            correct: correct,
+            time: nowStr,
+            story: storySelect.options[storySelect.selectedIndex].text.replace(/^故事 /, ''),
+            duration: durationSelect.value + ' 分鐘'
+        });
+        localStorage.setItem(getHistoryKey(name), JSON.stringify(history));
+
+        setTimeout(() => {
+            // 在結果視窗中適應深色模式的字體顏色
+            let cpmColor = document.body.classList.contains('dark-mode') ? '#4dabf7' : '#007bff';
+            let correctColor = document.body.classList.contains('dark-mode') ? '#40c057' : '#28a745';
+            
+            document.getElementById('modal-text').innerHTML = `🎯 正確字數：<b style="color:${correctColor};">${correct}</b> 字<br>📈 正確率 ：<b>${acc}</b> %<br>⚡ 速度(CPM)：<b style="color:${cpmColor};">${cpm}</b>`;
+            document.getElementById('result-modal').style.display = 'flex';
+        }, 300);
+    }
+
+    function closeModal() {
+        document.getElementById('result-modal').style.display = 'none';
+        window.location.reload();
+    }
+</script>
+</body>
+</html>
