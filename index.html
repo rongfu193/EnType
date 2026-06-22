@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <title>榮富國小英文打字練習</title>
     <style>
-        
+        /* 基礎全域樣式加上過場動畫讓切換更順暢 */
         body { font-family: sans-serif; background: #eef; text-align: center; transition: background 0.3s, color 0.3s; }
         
-        
+        /* 加入 position: relative; 讓內部的絕對定位按鈕可以對齊框框邊緣 */
         .box { position: relative; background: white; padding: 20px; border-radius: 15px; margin: 10px auto; width: 88%; transition: background 0.3s; }
         
         .alert-text { color: #d9534f; font-weight: bold; font-size: 24px; margin-bottom: 15px; }
@@ -16,7 +16,7 @@
         .setup-btn { font-size: 24px; padding: 10px 30px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 8px; }
         .setup-btn:disabled { background: #cccccc !important; cursor: not-allowed; }
         
-        
+        /* 縮小後的清除按鈕樣式 */
         .clear-btn { background: #dc3545; color: white; border: none; border-radius: 5px; font-size: 14px; padding: 6px 12px; cursor: pointer; transition: background 0.3s; }
         .clear-btn:hover { background: #c82333; }
         
@@ -50,6 +50,7 @@
         .close-btn { position: absolute; top: 5px; right: 15px; font-size: 32px; cursor: pointer; color: #aaa; user-select: none; }
         .close-btn:hover { color: #d9534f; }
 
+        /* 主題切換按鈕樣式 */
         .theme-toggle-btn {
             position: absolute;
             top: 20px;
@@ -65,7 +66,7 @@
         }
         .theme-toggle-btn:hover { background: #555; }
 
-        
+        /* 紀錄區塊標題排版 */
         .history-header { display: flex; justify-content: center; align-items: center; gap: 15px; border-top: 1px solid #eee; padding-top: 20px; margin-bottom: 10px; }
         .history-header h3 { margin: 0; }
 
@@ -205,13 +206,22 @@
         });
     }
 
-    function formatTextWithWordWrap(text, maxLen =60) {
+    // 自動換行並在第一行自動縮排四個半形空白
+    function formatTextWithWordWrap(text, maxLen = 60) {
         const words = text.split(' ');
         let formattedText = '';
-        let currentLine = '';
+        let currentLine = '    '; // 首行直接給予四個半形空白
+
         words.forEach(word => {
-            if ((currentLine + (currentLine ? ' ' : '') + word).length <= maxLen) { currentLine += (currentLine ? ' ' : '') + word; }
-            else { formattedText += currentLine + '\n'; currentLine = word; }
+            if (!word) return; // 忽略多出來的空字串
+            let spaceBefore = (currentLine === '    ' || currentLine === '') ? '' : ' ';
+            if ((currentLine + spaceBefore + word).length <= maxLen) { 
+                currentLine += spaceBefore + word; 
+            }
+            else { 
+                formattedText += currentLine + '\n'; 
+                currentLine = word; 
+            }
         });
         if (currentLine) formattedText += currentLine;
         return formattedText;
@@ -251,7 +261,7 @@
 
         var storySelect = document.getElementById('story-select');
         var durationSelect = document.getElementById('duration-select');
-        var storyText = formatTextWithWordWrap(stories[storySelect.value], 60);
+        var storyText = formatTextWithWordWrap(stories[storySelect.value], 66);
 
         lines = storyText.replace(/\r/g, '').split('\n').filter(line => line.trim().length > 0);
         totalExamChars = lines.reduce((acc, line) => acc + line.length, 0);
@@ -269,7 +279,6 @@
         // 切換畫面
         document.getElementById('setup').style.display = 'none';
         document.getElementById('game').style.display = 'block';
-        
         
         document.getElementById('exam-info').innerHTML = "練習者：<b>" + escapeHTML(name) + "</b> | 本次：第 " + currentRound + " 次 | " + escapeHTML(storySelect.options[storySelect.selectedIndex].text) + " | " + durationSelect.value + " 分鐘";
 
@@ -291,8 +300,31 @@
         document.getElementById('timer').innerText = '剩餘：' + Math.floor(timeLeft/60) + ':' + (timeLeft%60).toString().padStart(2,'0') + ' (開始打字計時)';
 
         document.querySelectorAll('.input-line').forEach((inpt, idx, list) => {
+            
+            // 加入防呆與上下鍵換行
             inpt.addEventListener('keydown', e => {
-                if(e.key === 'Enter') { e.preventDefault(); if(list[idx+1]) list[idx+1].focus(); }
+                // 如果正在使用中文輸入法選字，直接放行，不觸發換行邏輯
+                if (e.isComposing || e.keyCode === 229) {
+                    return; 
+                }
+
+                // 按 Enter 或下方向鍵：跳到下一行
+                if (e.key === 'Enter' || e.key === 'ArrowDown') { 
+                    e.preventDefault(); 
+                    if (list[idx + 1]) {
+                        list[idx + 1].focus();
+                        setTimeout(() => { list[idx + 1].selectionStart = list[idx + 1].selectionEnd = list[idx + 1].value.length; }, 0);
+                    }
+                }
+                
+                // 按上方向鍵：跳到上一行
+                if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (list[idx - 1]) {
+                        list[idx - 1].focus();
+                        setTimeout(() => { list[idx - 1].selectionStart = list[idx - 1].selectionEnd = list[idx - 1].value.length; }, 0);
+                    }
+                }
             });
 
             inpt.addEventListener('input', e => {
@@ -310,11 +342,19 @@
                 var typed = e.target.value;
                 var textDiv = e.target.previousElementSibling;
                 var orig = textDiv.getAttribute('data-orig');
+                
+                // 恢復為最純粹的比對方式，解決等寬字體被撐開的問題
                 var html = '';
                 for(var i=0; i<orig.length; i++) {
-                    if(i >= typed.length) html += '<span>'+escapeHTML(orig[i])+'</span>';
-                    else if(typed[i] === orig[i]) html += '<span class="correct">'+escapeHTML(orig[i])+'</span>';
-                    else html += '<span class="wrong">'+escapeHTML(orig[i])+'</span>';
+                    if(i >= typed.length) {
+                        html += '<span>' + escapeHTML(orig[i]) + '</span>';
+                    } 
+                    else if(typed[i] === orig[i]) {
+                        html += '<span class="correct">' + escapeHTML(orig[i]) + '</span>';
+                    } 
+                    else {
+                        html += '<span class="wrong">' + escapeHTML(orig[i]) + '</span>';
+                    }
                 }
                 textDiv.innerHTML = html;
 
